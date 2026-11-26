@@ -1,0 +1,26 @@
+{
+  "dependencies": {
+    "openai": "^4.70.0",
+    "zod": "^3.23.8"
+  },
+  "description": "Reproduction of the 'crying wolf' bubble-detection study: parallel LLM extraction of Economist articles plus causal deterministic econometrics (ER / 3PRF / DFM recursive indexes, probit, LOBO AUROC, policy usefulness, NSR, return predictability).",
+  "devDependencies": {
+    "@biomejs/biome": "^2.3.0",
+    "@types/bun": "latest",
+    "@types/node": "^22.0.0",
+    "lefthook": "latest",
+    "typescript": "^5.7.0"
+  },
+  "name": "crying-wolf-repro",
+  "private": true,
+  "scripts": {
+    "check": "bun run typecheck && bun run lint && bun test",
+    "format": "biome check --write .",
+    "lint": "biome check .",
+    "start": "bun run src/main.ts",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}

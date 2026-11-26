@@ -1,0 +1,12 @@
+node_modules/
+data/*
+!data/README.md
+.env
+.env.local
+dist/
+build/
+coverage/
+lefthook-local.yml
+.lefthook-local.yml
+*.log
+.DS_Store

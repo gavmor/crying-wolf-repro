@@ -1,0 +1,15 @@
+# Lefthook git hooks for crying-wolf-repro.
+# Install with: bunx lefthook install  (hooks live in .git/hooks, not in the repo)
+
+pre-commit:
+  parallel: true
+  commands:
+    biome:
+      run: bunx biome check --staged
+    typecheck:
+      run: bun run typecheck
+
+pre-push:
+  commands:
+    test:
+      run: bun test
