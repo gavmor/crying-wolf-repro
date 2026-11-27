@@ -20,7 +20,7 @@ const MODEL = "gpt-4o-mini";
  * runner is the only part that calls an LLM.
  *
  *   LLM_BASE_URL           e.g. http://localhost:11434/v1 for Ollama; unset = OpenAI
- *   LLM_MODEL              e.g. qwen2.5:14b, llama3.1:8b; default gpt-4o-mini
+ *   LLM_MODEL              the model you choose; default gpt-4o-mini
  *   LLM_API_KEY            overrides OPENAI_API_KEY; any non-empty string works for Ollama
  *   LLM_STRUCTURED_OUTPUT  schema | json | auto (default auto)
  *

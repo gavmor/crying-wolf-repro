@@ -38,10 +38,10 @@ describe("resolveLlmConfig", () => {
   test("Ollama env: base URL + model, placeholder key, auto mode", () => {
     const c = resolveLlmConfig({
       LLM_BASE_URL: "http://localhost:11434/v1",
-      LLM_MODEL: "qwen2.5:14b",
+      LLM_MODEL: "my-model",
     });
     expect(c.baseURL).toBe("http://localhost:11434/v1");
-    expect(c.model).toBe("qwen2.5:14b");
+    expect(c.model).toBe("my-model");
     expect(c.apiKey).toBe("ollama");
     expect(c.structuredOutput).toBe("auto");
   });

@@ -35,7 +35,7 @@ cp .env.example .env   # then fill in what you use (see below)
 ### Option A — local Ollama (free, no key)
 
 ```sh
-ollama pull qwen2.5:14b          # or llama3.1:8b, or any capable instruct model
+ollama pull <your-model>            # whichever model you want to run
 ollama serve                     # if it isn't already running
 ```
 
@@ -43,7 +43,7 @@ Then in `.env` (or inline on the command line):
 
 ```sh
 LLM_BASE_URL=http://localhost:11434/v1
-LLM_MODEL=qwen2.5:14b
+LLM_MODEL=<your-model>
 ```
 
 No API key is needed — any non-empty value works, and the runner fills in
@@ -102,7 +102,7 @@ bun run src/fetch-chronam.ts --month 1929-10 --resume --concurrency 10
 | Variable                | Default          | Meaning                                                                 |
 | ----------------------- | ---------------- | ----------------------------------------------------------------------- |
 | `LLM_BASE_URL`          | _(OpenAI)_       | OpenAI-compatible endpoint, e.g. `http://localhost:11434/v1` for Ollama |
-| `LLM_MODEL`             | `gpt-4o-mini`    | Model name, e.g. `qwen2.5:14b`                                          |
+| `LLM_MODEL`             | `gpt-4o-mini`    | Model name (your choice)                                                |
 | `LLM_API_KEY`           | `OPENAI_API_KEY` | Overrides `OPENAI_API_KEY`; any non-empty string works for Ollama       |
 | `LLM_STRUCTURED_OUTPUT` | `auto`           | `schema` \| `json` \| `auto` (see below)                                |
 | `OPENAI_API_KEY`        | —                | Required when no `LLM_BASE_URL` is set                                  |
@@ -194,8 +194,8 @@ shares, mean bubble/burst probabilities).
 - **Ollama rejects a request / structured-output error** — re-run with
   `LLM_STRUCTURED_OUTPUT=json`. If the model still returns bad JSON, try a
   larger or newer instruct model; small models are the usual cause.
-- **Slow on Ollama** — lower `--concurrency` (2–4 for one GPU, 1 for CPU)
-  and prefer a 7–14B model; a 1,201-page slice is ~8M input tokens.
+- **Slow on Ollama** — lower `--concurrency` (2–4 for one GPU, 1 for CPU);
+  a 1,201-page slice is ~8M input tokens.
 - **loc.gov fetch stalls or 404s mid-search** — that is the live index
   shifting under pagination, not your connection. The fetcher treats it as
   end-of-results and fetches what it has; re-run with `--resume` to recover

@@ -32,7 +32,7 @@ Options:
 Environment:
   LLM_BASE_URL      OpenAI-compatible endpoint, e.g. http://localhost:11434/v1 for Ollama.
                     Unset = OpenAI.
-  LLM_MODEL         Model name, e.g. qwen2.5:14b. Default gpt-4o-mini.
+  LLM_MODEL         Model name (your choice). Default gpt-4o-mini.
   LLM_API_KEY       Overrides OPENAI_API_KEY. Any non-empty string works for Ollama.
   LLM_STRUCTURED_OUTPUT
                     schema | json | auto (default auto). Ollama versions vary in
@@ -47,7 +47,7 @@ Examples:
   # OpenAI (default)
   bun run src/main.ts data/chronam_1929-10.jsonl data/llm_scores_cache.jsonl --corpus chronam
   # Local Ollama
-  LLM_BASE_URL=http://localhost:11434/v1 LLM_MODEL=qwen2.5:14b bun run src/main.ts \\
+  LLM_BASE_URL=http://localhost:11434/v1 LLM_MODEL=<your-model> bun run src/main.ts \\
     data/chronam_1929-10.jsonl data/llm_scores_cache.jsonl --corpus chronam --concurrency 4
 `;
 
