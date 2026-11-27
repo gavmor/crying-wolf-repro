@@ -12,6 +12,11 @@ import {
 
 const MODEL = "gpt-4o-mini";
 
+/** Which corpus the prompts describe. "economist" is the paper's canonical
+ *  repro; "chronam" is the Chronicling America pilot (1929 newspaper pages).
+ *  The Economist prompts are kept verbatim for repro fidelity. */
+export type CorpusKind = "economist" | "chronam";
+
 const STAGE_1_SYSTEM = `You are a financial historian classifying archive articles from The Economist. Decide whether the article contains substantive discussion of financial assets, market conditions, or economic entities. Base your judgment strictly on the article text alone.`;
 
 const STAGE_2_SYSTEM = `You are a financial historian coding a single article from The Economist. CRITICAL RULES:
@@ -23,7 +28,38 @@ const STAGE_2_SYSTEM = `You are a financial historian coding a single article fr
 5. Calibrate speculativeNarrativeIntensity (0 = purely descriptive/analytical, 0.5 = balanced speculative framing with risks/fundamentals, 1 = inevitable price rises, "new era", dismissal of risk, tales of overnight retail fortunes) against ordinary financial journalism.
 6. Assign stage using observable text features only: none, early_displacement, boom, euphoria, distress, or panic.`;
 
-function formatArticlePrompt(article: RawArticle): string {
+// Chronicling America variants (pilot doc, hand-scored sample 2026-11-26):
+// the input is one whole newspaper page, not one article — several unrelated
+// items, ads and wire tables share the page, headlines sit inline in ALL
+// CAPS, and the OCR carries hyphenated line breaks and misread characters.
+// The Oct 3 Watauga page is the cautionary false positive: it matched the
+// search on livestock "stock" plus wholesale "market" and has zero equity
+// content, so those senses of the words must not pass the gate.
+const STAGE_1_SYSTEM_CHRONAM = `You are a financial historian classifying pages from American newspapers (Chronicling America, Library of Congress). Each input is the OCR text of one whole newspaper page, which may contain several unrelated articles, advertisements, and wire tables alongside any market coverage. Decide whether the page contains substantive discussion of financial assets, market conditions, or economic entities. Base your judgment strictly on the page text alone, tolerating OCR noise (split words, misread characters). "Stock" meaning livestock and "market" meaning a wholesale produce market do NOT count as financial discussion.`;
+
+const STAGE_2_SYSTEM_CHRONAM = `You are a financial historian coding one newspaper page from Chronicling America (Library of Congress), an American newspaper of its publication date. The page may contain several unrelated articles; judge the market-related material on the page, and let the confidence scores reflect how small a fragment of the page that material is. Headlines appear inline in ALL CAPS and the OCR carries hyphenated line breaks and misread characters. CRITICAL RULES:
+
+1. Base EVERY judgment exclusively on the provided page text, newspaper, and publication date.
+2. Strictly ignore any knowledge of events occurring after the publication date.
+3. Report market conditions and flags ONLY when stated explicitly in the text.
+4. For probBubbleNow and probBurstWithin6m (a decline >= 25% within 6 months): report values near 0.5 when ambiguous, and NEVER output 0 or 1.
+5. Calibrate speculativeNarrativeIntensity (0 = purely descriptive/analytical, 0.5 = balanced speculative framing with risks/fundamentals, 1 = inevitable price rises, "new era", dismissal of risk, tales of overnight retail fortunes) against ordinary financial journalism.
+6. Assign stage using observable text features only: none, early_displacement, boom, euphoria, distress, or panic.
+7. "Stock" meaning livestock and "market" meaning a wholesale produce market are not financial discussion; do not score them as market content.`;
+
+function promptsFor(corpus: CorpusKind): { stage1: string; stage2: string } {
+  return corpus === "chronam"
+    ? { stage1: STAGE_1_SYSTEM_CHRONAM, stage2: STAGE_2_SYSTEM_CHRONAM }
+    : { stage1: STAGE_1_SYSTEM, stage2: STAGE_2_SYSTEM };
+}
+
+function formatArticlePrompt(article: RawArticle, corpus: CorpusKind = "economist"): string {
+  // At page level (ChronAm) `title` is the newspaper's name, not an article
+  // headline, so label it honestly — the model must not read it as the
+  // headline of a single article.
+  if (corpus === "chronam") {
+    return `Newspaper: ${article.title}\nPage: ${article.id}\nPublication Date: ${article.publishedAt}\n\n${article.text}`;
+  }
   return `Title: ${article.title}\nPublication Date: ${article.publishedAt}\n\n${article.text}`;
 }
 
@@ -34,7 +70,9 @@ export function writeBatchJsonl(
   articles: readonly RawArticle[],
   stage: 1 | 2,
   outPath: string,
+  corpus: CorpusKind = "economist",
 ): void {
+  const prompts = promptsFor(corpus);
   const stream = fs.createWriteStream(outPath, { encoding: "utf8" });
   const responseFormat =
     stage === 1
@@ -45,8 +83,8 @@ export function writeBatchJsonl(
       model: MODEL,
       temperature: 0,
       messages: [
-        { role: "system", content: stage === 1 ? STAGE_1_SYSTEM : STAGE_2_SYSTEM },
-        { role: "user", content: formatArticlePrompt(article) },
+        { role: "system", content: stage === 1 ? prompts.stage1 : prompts.stage2 },
+        { role: "user", content: formatArticlePrompt(article, corpus) },
       ],
       response_format: responseFormat,
     };
@@ -68,7 +106,9 @@ export async function runLiveExtraction(
   articles: readonly RawArticle[],
   cachePath: string,
   concurrency = 25,
+  corpus: CorpusKind = "economist",
 ): Promise<{ totalByMonth: Map<string, number>; scored: ScoredArticle[] }> {
+  const prompts = promptsFor(corpus);
   const client = new OpenAI();
   const cached = new Map<string, { relevant: boolean; memo?: Stage2Memo }>();
   if (fs.existsSync(cachePath)) {
@@ -104,13 +144,13 @@ export async function runLiveExtraction(
         }
         continue;
       }
-      const userPrompt = formatArticlePrompt(article);
+      const userPrompt = formatArticlePrompt(article, corpus);
       // Stage 1: binary market relevance filter
       const s1 = await client.beta.chat.completions.parse({
         model: MODEL,
         temperature: 0,
         messages: [
-          { role: "system", content: STAGE_1_SYSTEM },
+          { role: "system", content: prompts.stage1 },
           { role: "user", content: userPrompt },
         ],
         response_format: zodResponseFormat(Stage1Schema, "stage1_market_relevance"),
@@ -127,7 +167,7 @@ export async function runLiveExtraction(
         model: MODEL,
         temperature: 0,
         messages: [
-          { role: "system", content: STAGE_2_SYSTEM },
+          { role: "system", content: prompts.stage2 },
           { role: "user", content: userPrompt },
         ],
         response_format: zodResponseFormat(Stage2Schema, "stage2_bubble_record"),

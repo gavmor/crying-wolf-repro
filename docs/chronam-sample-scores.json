@@ -1,0 +1,166 @@
+{
+  "findings": [
+    "The qualitative arc is right: none (Oct 3, Oct 15) -> panic/distress with probBubbleNow 0.75-0.8 (Oct 24) -> distress (Oct 29) -> distress with a relief rally (Oct 31). Even at page level, the signal moves the way the crash did.",
+    "Page-as-article dilution is severe and measurable: the Oct 15 front page passes Stage 1 on ~5% of its text (one business quote), and its memo mostly reflects that fragment at low confidence (0.35). The focused market page (Oct 24, p.12) scores far more informatively. Segmentation (option C) is necessary, not optional, for front pages.",
+    "The 'stock market' search is polluted: it matches livestock 'stock' + wholesale 'market' (Oct 3 Watauga page has zero equity content). Stage 1 correctly fails such pages, but they inflate the monthly denominator.",
+    "OCR is readable but noisy: hyphenation splits words, stray glyphs (©, ß) in photo captions, one fully garbled caption block (Oct 15). Scoring survived it; a real model will too, with some noise.",
+    "The Stage 1/2 system prompts say 'from The Economist' — they need a Chronicling America variant before any model run."
+  ],
+  "method": "Hand-scored by Muse (the assistant) 2026-11-26, applying the paper's Stage 1/2 rules from src/llm-pipeline.ts and src/types.ts, with the source corrected from 'The Economist' to 'American newspaper page'. Page-as-article baseline: each record is one whole page of OCR. Scores are illustrative (n=6), not a model run.",
+  "sample": [
+    {
+      "id": "sn82007642/1929-10-03/ed-1/sp-1",
+      "stage1": {
+        "marketRelevant": false,
+        "rationale": "No equity or market discussion. 'Stock' here is livestock (cattle/sheep); 'markets' is Baltimore wholesale buying. The page matched the 'stock market' search on those two words."
+      },
+      "stage2": null,
+      "title": "Watauga Democrat (Boone, N.C.), October 3, 1929, front page"
+    },
+    {
+      "id": "sn84026749/1929-10-15/ed-1/sp-1",
+      "stage1": {
+        "marketRelevant": true,
+        "rationale": "Weak pass: one attributed business-conditions quote ('Fundamentally business is sound and getting better', Markland, NAM convention) plus a passing 'stock market' mention in the Thaw item. ~5% of the page is market content."
+      },
+      "stage2": {
+        "assetSentiment": 0.6,
+        "flags": {
+          "dismissalOfRisk": false,
+          "extremePriceRuns": false,
+          "highTurnover": false,
+          "ipoFrenzy": false,
+          "leverageOrMargin": false,
+          "newParadigm": false,
+          "regulatoryWarning": false,
+          "retailMania": false,
+          "valuationConcern": false
+        },
+        "intensityConfidence": 0.5,
+        "probBubbleNow": 0.4,
+        "probBurstWithin6m": 0.4,
+        "rationale": "Only market content is a sober 'business is sound' quote; no bubble, speculation, or distress language anywhere on the page.",
+        "sentimentConfidence": 0.35,
+        "speculativeNarrativeIntensity": 0.15,
+        "stage": "none"
+      },
+      "title": "Washington Times, October 15, 1929, front page"
+    },
+    {
+      "id": "sn83045462/1929-10-24/ed-1/sp-1",
+      "stage1": {
+        "marketRelevant": true,
+        "rationale": "Lead story is the market panic: record volume, avalanche selling, bankers' emergency meeting at Morgan, margin liquidation."
+      },
+      "stage2": {
+        "assetSentiment": 0.35,
+        "flags": {
+          "dismissalOfRisk": false,
+          "extremePriceRuns": true,
+          "highTurnover": true,
+          "ipoFrenzy": false,
+          "leverageOrMargin": true,
+          "newParadigm": false,
+          "regulatoryWarning": false,
+          "retailMania": false,
+          "valuationConcern": true
+        },
+        "intensityConfidence": 0.7,
+        "probBubbleNow": 0.75,
+        "probBurstWithin6m": 0.7,
+        "rationale": "'PANIC IS AVERTED' headline; stocks down $10-40, 5-50% in hours; 10.17M shares, all-time record; margin accounts dumped; Lamont reassurance. Sinclair piece: speculators advanced issues 'beyond that warranted by equities or earnings'.",
+        "sentimentConfidence": 0.8,
+        "speculativeNarrativeIntensity": 0.55,
+        "stage": "panic"
+      },
+      "title": "Evening Star (Washington, D.C.), October 24, 1929, front page (Black Thursday)"
+    },
+    {
+      "id": "sn83045462/1929-10-24/ed-1/sp-12",
+      "stage1": {
+        "marketRelevant": true,
+        "rationale": "Entire page is a survey of ~20 business leaders on the market break vs business conditions, plus market ads."
+      },
+      "stage2": {
+        "assetSentiment": 0.45,
+        "flags": {
+          "dismissalOfRisk": false,
+          "extremePriceRuns": true,
+          "highTurnover": false,
+          "ipoFrenzy": false,
+          "leverageOrMargin": true,
+          "newParadigm": false,
+          "regulatoryWarning": false,
+          "retailMania": true,
+          "valuationConcern": true
+        },
+        "intensityConfidence": 0.75,
+        "probBubbleNow": 0.8,
+        "probBurstWithin6m": 0.6,
+        "rationale": "Leaders unanimous: business sound, break is speculation/margin/manipulation, prices advanced beyond earnings/yield ('make fortunes overnight', 'stock gambling', record brokers' loans). Correction seen as wholesome; warnings it could overshoot (Sartori, Dahlberg).",
+        "sentimentConfidence": 0.8,
+        "speculativeNarrativeIntensity": 0.5,
+        "stage": "distress"
+      },
+      "title": "Evening Star, October 24, 1929, p.12 — 'TRADE HELD SOUND IN SPITE OF BREAKS' (market page, live-fetched with sp preserved; NOT in the pre-fix corpus, whose sp-12 record was a duplicate of the front page)"
+    },
+    {
+      "id": "sn84026749/1929-10-29/ed-1/sp-1",
+      "stage1": {
+        "marketRelevant": true,
+        "rationale": "'BLUE CHIP STOCKS CRASH' — prices opened sharply lower, rebounded on support; bankers cut margin requirements 50% to 25%."
+      },
+      "stage2": {
+        "assetSentiment": 0.4,
+        "flags": {
+          "dismissalOfRisk": false,
+          "extremePriceRuns": true,
+          "highTurnover": true,
+          "ipoFrenzy": false,
+          "leverageOrMargin": true,
+          "newParadigm": false,
+          "regulatoryWarning": false,
+          "retailMania": false,
+          "valuationConcern": false
+        },
+        "intensityConfidence": 0.6,
+        "probBubbleNow": 0.55,
+        "probBurstWithin6m": 0.6,
+        "rationale": "Crash at the open, partial rebound, 'no hysteria' — orderly distress, not panic. No valuation discussion on the page, so bubble probability stays near 0.5 per the rules.",
+        "sentimentConfidence": 0.75,
+        "speculativeNarrativeIntensity": 0.35,
+        "stage": "distress"
+      },
+      "title": "Washington Times, October 29, 1929, front page (Black Tuesday)"
+    },
+    {
+      "id": "sn84026749/1929-10-31/ed-1/sp-1",
+      "stage1": {
+        "marketRelevant": true,
+        "rationale": "'BUY, IS CRY ON STOCK MARKET' — crowds of small investors returning with cash as the market rises."
+      },
+      "stage2": {
+        "assetSentiment": 0.7,
+        "flags": {
+          "dismissalOfRisk": true,
+          "extremePriceRuns": false,
+          "highTurnover": true,
+          "ipoFrenzy": false,
+          "leverageOrMargin": false,
+          "newParadigm": false,
+          "regulatoryWarning": false,
+          "retailMania": true,
+          "valuationConcern": false
+        },
+        "intensityConfidence": 0.6,
+        "probBubbleNow": 0.45,
+        "probBurstWithin6m": 0.4,
+        "rationale": "Relief rally: 'Confidence had supplanted fear and hysteria', public buying for cash, explicitly not on margin. Retail rush + risk dismissal by the crowd, but framed as investment, not speculation — a distress-phase bounce, not a new boom.",
+        "sentimentConfidence": 0.7,
+        "speculativeNarrativeIntensity": 0.55,
+        "stage": "distress"
+      },
+      "title": "Washington Times, October 31, 1929, front page"
+    }
+  ]
+}

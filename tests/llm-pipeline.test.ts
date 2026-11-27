@@ -70,4 +70,29 @@ describe("writeBatchJsonl (no network)", () => {
     expect(schema.name).toBe("stage2_bubble_record");
     fs.unlinkSync(out);
   });
+
+  test("chronam corpus: no Economist framing, newspaper/page labelled", async () => {
+    const out = path.join(os.tmpdir(), `crying-wolf-chronam-${Date.now()}.jsonl`);
+    writeBatchJsonl(ARTICLES, 1, out, "chronam");
+    const lines = await readJsonlLines(out, 2);
+    const body = lines[0].body as Record<string, unknown>;
+    const messages = body.messages as { role: string; content: string }[];
+    expect(messages[0].content).toContain("Chronicling America");
+    expect(messages[0].content).not.toContain("Economist");
+    expect(messages[1].content).toContain("Newspaper:");
+    expect(messages[1].content).toContain("Page:");
+    expect(messages[1].content).not.toContain("Title:");
+    fs.unlinkSync(out);
+  });
+
+  test("default corpus is still the Economist repro", async () => {
+    const out = path.join(os.tmpdir(), `crying-wolf-default-${Date.now()}.jsonl`);
+    writeBatchJsonl(ARTICLES, 1, out);
+    const lines = await readJsonlLines(out, 2);
+    const body = lines[0].body as Record<string, unknown>;
+    const messages = body.messages as { role: string; content: string }[];
+    expect(messages[0].content).toContain("The Economist");
+    expect(messages[1].content).toContain("Title:");
+    fs.unlinkSync(out);
+  });
 });

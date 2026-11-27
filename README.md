@@ -78,7 +78,11 @@ LLM calls cost money and need `OPENAI_API_KEY`. For the full ~796k-article
 archive, prefer the Batch API: call `writeBatchJsonl(articles, 1,
 "stage1.jsonl")`, submit it (splitting at the 50,000-request file limit),
 filter the returned `marketRelevant: true` IDs, and repeat for Stage 2 —
-cutting API spend in half and eliminating rate-limit retries. The live runner
+cutting API spend in half and eliminating rate-limit retries. No key is
+needed to *generate* the payload: `bun run src/write-batch.ts
+<archive.jsonl> <out.jsonl> --stage 1 --corpus chronam` writes it from a
+local JSONL (the Chronicling America pilot's Stage 1 payload is
+`data/batch_stage1_chronam.jsonl`, 1,201 lines). The live runner
 (`runLiveExtraction`, bounded concurrency 25) is for smaller runs or recent
 articles.
 
