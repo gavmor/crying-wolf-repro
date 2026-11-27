@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import readline from "node:readline";
+import { parseArgs } from "node:util";
 import { buildCatalogueLabels } from "./catalogue.ts";
 import {
   computeAuroc,
@@ -10,6 +10,7 @@ import {
 } from "./evaluate.ts";
 import { buildRecursiveIndexes, toDisplayBubbleSignal } from "./indexes.ts";
 import { buildStandardizedMonthlySeries, reduceMonthArticles } from "./indicators.ts";
+import { loadJsonl } from "./jsonl.ts";
 import { runLiveExtraction } from "./llm-pipeline.ts";
 import type { RawArticle, ScoredArticle } from "./types.ts";
 
@@ -51,48 +52,32 @@ Examples:
     data/chronam_1929-10.jsonl data/llm_scores_cache.jsonl --corpus chronam --concurrency 4
 `;
 
-async function loadArchiveJsonl(path: string): Promise<RawArticle[]> {
-  const articles: RawArticle[] = [];
-  const rl = readline.createInterface({
-    input: fs.createReadStream(path, "utf8"),
-    crlfDelay: Infinity,
-  });
-  for await (const line of rl) {
-    if (line.trim()) articles.push(JSON.parse(line) as RawArticle);
-  }
-  return articles;
-}
-
 async function main() {
   const rawArgs = process.argv.slice(2);
   if (rawArgs.includes("--help") || rawArgs.includes("-h")) {
     console.log(USAGE);
     return;
   }
-  const flag = (name: string, fallback: string) => {
-    const i = rawArgs.indexOf(name);
-    return i >= 0 && rawArgs[i + 1] ? rawArgs[i + 1] : fallback;
-  };
-  const corpus = flag("--corpus", "economist");
+  // node:util parseArgs: unknown flags now fail loudly instead of being
+  // silently ignored, so a typo like --corpu errors instead of running
+  // the wrong corpus.
+  const { values, positionals } = parseArgs({
+    args: rawArgs,
+    options: {
+      corpus: { type: "string", default: "economist" },
+      concurrency: { type: "string", default: "25" },
+    },
+    allowPositionals: true,
+  });
+  const corpus = values.corpus ?? "economist";
   if (corpus !== "economist" && corpus !== "chronam") {
     console.error(`Error: --corpus must be economist or chronam, got ${corpus}`);
     process.exit(1);
   }
-  const concurrency = Number(flag("--concurrency", "25"));
+  const concurrency = Number(values.concurrency ?? "25");
   if (!Number.isInteger(concurrency) || concurrency < 1) {
     console.error(`Error: --concurrency must be a positive integer, got ${concurrency}`);
     process.exit(1);
-  }
-  const positionals: string[] = [];
-  for (let i = 0; i < rawArgs.length; i++) {
-    const a = rawArgs[i];
-    if (a === undefined) continue;
-    if (a === "--corpus" || a === "--concurrency") {
-      i++; // skip the flag's value
-      continue;
-    }
-    if (a.startsWith("--")) continue;
-    positionals.push(a);
   }
   const archivePath = positionals[0] ?? "./data/economist_1843_2026.jsonl";
   const cachePath = positionals[1] ?? "./data/llm_scores_cache.jsonl";
@@ -105,7 +90,7 @@ async function main() {
     );
     process.exit(1);
   }
-  const rawArticles = await loadArchiveJsonl(archivePath);
+  const rawArticles = await loadJsonl<RawArticle>(archivePath);
   if (rawArticles.length === 0) {
     console.error(`Error: no articles in ${archivePath}`);
     process.exit(1);

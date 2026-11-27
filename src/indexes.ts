@@ -1,3 +1,4 @@
+import { EigenvalueDecomposition, Matrix } from "ml-matrix";
 import type { CatalogueLabels } from "./catalogue.ts";
 import { indexToMonth, monthToIndex } from "./catalogue.ts";
 import { type MonthlyIndicators, type MonthlySeriesPoint, SELECTED_5_KEYS } from "./types.ts";
@@ -78,20 +79,23 @@ export function toDisplayBubbleSignal(pHat: number, c = 0.25, kappa = 20): numbe
 
 // ---------- DFM: 1-Factor AR(2) + One-Sided Sherman–Morrison Kalman Filter ----------
 
-function extractLeadingEigenvector(cov: number[][], iters = 30): number[] {
-  const k = cov.length;
-  let v = Array.from({ length: k }, () => 1 / Math.sqrt(k));
-  for (let it = 0; it < iters; it++) {
-    const next = new Array<number>(k).fill(0);
-    for (let i = 0; i < k; i++) {
-      for (let j = 0; j < k; j++) next[i] += cov[i][j] * v[j];
+function extractLeadingEigenvector(cov: number[][]): number[] {
+  // Exact eigendecomposition (ml-matrix) replaces the 30-iteration power
+  // iteration: identical to ~1e-15 on the pipeline's correlated covariance
+  // matrices, and exact where the top eigenvalues are near-degenerate
+  // (power iteration converges slowly there).
+  const evd = new EigenvalueDecomposition(new Matrix(cov));
+  let best = 0;
+  let bestVal = -Infinity;
+  evd.realEigenvalues.forEach((v, i) => {
+    if (v > bestVal) {
+      bestVal = v;
+      best = i;
     }
-    const norm = Math.hypot(...next) || 1;
-    v = next.map((x) => x / norm);
-  }
+  });
+  let v = evd.eigenvectorMatrix.getColumn(best);
   // Fix sign indeterminacy: positive sum of loadings
-  const sum = v.reduce((a, b) => a + b, 0);
-  if (sum < 0) v = v.map((x) => -x);
+  if (v.reduce((a, b) => a + b, 0) < 0) v = v.map((x) => -x);
   return v;
 }
 

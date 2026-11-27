@@ -1,6 +1,8 @@
 {
   "dependencies": {
+    "ml-matrix": "^6.15.1",
     "openai": "^4.70.0",
+    "simple-statistics": "^8.0.0",
     "zod": "^3.23.8"
   },
   "description": "Reproduction of the 'crying wolf' bubble-detection study: parallel LLM extraction of Economist articles plus causal deterministic econometrics (ER / 3PRF / DFM recursive indexes, probit, LOBO AUROC, policy usefulness, NSR, return predictability).",

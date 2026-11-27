@@ -9,21 +9,9 @@
  *   bun run src/write-batch.ts data/chronam_1929-10.jsonl data/batch_stage1_chronam.jsonl --stage 1 --corpus chronam
  */
 import fs from "node:fs";
-import readline from "node:readline";
+import { loadJsonl } from "./jsonl.ts";
 import { type CorpusKind, writeBatchJsonl } from "./llm-pipeline.ts";
 import type { RawArticle } from "./types.ts";
-
-async function loadArchiveJsonl(path: string): Promise<RawArticle[]> {
-  const articles: RawArticle[] = [];
-  const rl = readline.createInterface({
-    input: fs.createReadStream(path, "utf8"),
-    crlfDelay: Infinity,
-  });
-  for await (const line of rl) {
-    if (line.trim()) articles.push(JSON.parse(line) as RawArticle);
-  }
-  return articles;
-}
 
 function parseArgs(argv: string[]) {
   const get = (flag: string, fallback: string) => {
@@ -50,7 +38,7 @@ async function main() {
     console.error(`Error: archive file not found: ${opts.archive}`);
     process.exit(1);
   }
-  const articles = await loadArchiveJsonl(opts.archive);
+  const articles = await loadJsonl<RawArticle>(opts.archive);
   writeBatchJsonl(articles, opts.stage, opts.out, opts.corpus);
   // writeBatchJsonl streams async; wait a tick for the file to flush, then verify.
   await new Promise((r) => setTimeout(r, 500));

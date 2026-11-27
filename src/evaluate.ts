@@ -1,3 +1,5 @@
+import { inverse, Matrix } from "ml-matrix";
+import { mean } from "simple-statistics";
 import type { EpisodeBlock } from "./catalogue.ts";
 import { monthToIndex } from "./catalogue.ts";
 import { fitUnivariateProbit, predictProbit } from "./indexes.ts";
@@ -24,13 +26,12 @@ export function computeAuroc(scores: readonly number[], labels: readonly (0 | 1)
 }
 
 export function computeBrierScore(probs: readonly number[], labels: readonly (0 | 1)[]): number {
-  let sum = 0;
-  for (let i = 0; i < probs.length; i++) {
-    const d = probs[i] - labels[i];
-    sum += d * d;
-  }
-  return sum / probs.length;
+  if (probs.length === 0) return NaN;
+  return mean(probs.map((p, i) => (p - labels[i]) ** 2));
 }
+
+// AUROC stays hand-rolled: simple-statistics 8 has no ROC/AUC export, and
+// the Mann–Whitney tie rule (0.5 per tie) is pinned by tests.
 
 // ---------- Temporal Leave-One-Bubble-Out (LOBO) ----------
 
@@ -168,41 +169,23 @@ export function evaluatePolicyUsefulness(
 // ---------- Return Predictability: OLS + Newey–West HAC + Amihud–Hurvich + R²_OS ----------
 
 export function invertMatrix(A: number[][]): number[][] {
-  const n = A.length;
-  const M = A.map((row, i) => [...row, ...Array.from({ length: n }, (_, j) => (i === j ? 1 : 0))]);
-  for (let i = 0; i < n; i++) {
-    let pivot = i;
-    for (let r = i + 1; r < n; r++) {
-      if (Math.abs(M[r][i]) > Math.abs(M[pivot][i])) pivot = r;
-    }
-    [M[i], M[pivot]] = [M[pivot], M[i]];
-    const div = M[i][i];
-    for (let c = 0; c < 2 * n; c++) M[i][c] /= div;
-    for (let r = 0; r < n; r++) {
-      if (r === i) continue;
-      const factor = M[r][i];
-      for (let c = 0; c < 2 * n; c++) M[r][c] -= factor * M[i][c];
-    }
-  }
-  return M.map((row) => row.slice(n));
+  // ml-matrix (LU) replaces the hand-rolled Gauss–Jordan. One behavior
+  // change: a singular input now throws instead of silently yielding NaN.
+  return inverse(new Matrix(A)).to2DArray();
 }
 
 export function olsWithNeweyWest(X: number[][], y: number[], lags: number) {
   const n = X.length;
   const p = X[0].length;
-  const XtX = Array.from({ length: p }, () => new Array<number>(p).fill(0));
-  const Xty = new Array<number>(p).fill(0);
-  for (let i = 0; i < n; i++) {
-    for (let a = 0; a < p; a++) {
-      Xty[a] += X[i][a] * y[i];
-      for (let b = 0; b < p; b++) XtX[a][b] += X[i][a] * X[i][b];
-    }
-  }
-  const invXtX = invertMatrix(XtX);
-  const beta = invXtX.map((row) => row.reduce((s, v, j) => s + v * Xty[j], 0));
+  const Xm = new Matrix(X);
+  const ym = Matrix.columnVector(y);
+  const XtX = Xm.transpose().mmul(Xm);
+  const Xty = Xm.transpose().mmul(ym);
+  const invXtX = inverse(XtX);
+  const beta = invXtX.mmul(Xty).getColumn(0);
   const resid = y.map((yi, i) => yi - X[i].reduce((s, xij, j) => s + xij * beta[j], 0));
   // Newey–West Bartlett kernel meat matrix S
-  const S = Array.from({ length: p }, () => new Array<number>(p).fill(0));
+  const S = Matrix.zeros(p, p);
   for (let l = 0; l <= lags; l++) {
     const w = l === 0 ? 1 : 1 - l / (lags + 1);
     for (let t = l; t < n; t++) {
@@ -211,19 +194,18 @@ export function olsWithNeweyWest(X: number[][], y: number[], lags: number) {
       for (let a = 0; a < p; a++) {
         for (let b = 0; b < p; b++) {
           const term = e0 * el * X[t][a] * X[t - l][b];
-          S[a][b] += l === 0 ? term : w * (term + e0 * el * X[t - l][a] * X[t][b]);
+          S.set(
+            a,
+            b,
+            S.get(a, b) + (l === 0 ? term : w * (term + e0 * el * X[t - l][a] * X[t][b])),
+          );
         }
       }
     }
   }
   // Var(beta) = (X'X)^-1 S (X'X)^-1
-  const tmp = invXtX.map((row) =>
-    Array.from({ length: p }, (_, b) => row.reduce((s, v, k) => s + v * S[k][b], 0)),
-  );
-  const cov = tmp.map((row) =>
-    Array.from({ length: p }, (_, b) => row.reduce((s, v, k) => s + v * invXtX[k][b], 0)),
-  );
-  const se = cov.map((row, i) => Math.sqrt(Math.max(row[i], 0)));
+  const cov = invXtX.mmul(S).mmul(invXtX);
+  const se = Array.from({ length: p }, (_, i) => Math.sqrt(Math.max(cov.get(i, i), 0)));
   return { beta, se, resid };
 }
 

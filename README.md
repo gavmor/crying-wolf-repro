@@ -138,6 +138,7 @@ src/
   llm-pipeline.ts    Stage 1/2 prompts (economist + chronam), live runner, Batch export
   fetch-chronam.ts   Chronicling America fetcher (search checkpoints, resume, distinctness-safe)
   write-batch.ts     Build a Batch API payload from a local JSONL, no key needed
+  jsonl.ts           Shared JSONL reader (main.ts, write-batch.ts)
   catalogue.ts       22 bubble episodes -> 15 merged blocks, 19-month windows, 24-month exclusion
   indicators.ts      Monthly aggregation + 240-month causal z-scores
   indexes.ts         Recursive ER / 3PRF / DFM + probit probabilities
@@ -225,3 +226,33 @@ Bun + TypeScript (strict), Biome (format/lint), Lefthook
 pre-push runs `bun test`). CI (`.github/workflows/ci.yml`) runs
 `bun install --frozen-lockfile`, typecheck, lint, and tests on push/PR to
 `main`.
+
+## Libraries used — and what stays hand-rolled
+
+The numerics use FOSS libraries where one actually fits, verified to match
+the hand-rolled code (max diff ~1e-14 on the synthetic series):
+
+- **simple-statistics** (MIT, no deps): `mean` and `sampleStandardDeviation`
+  for the rolling z-scores, `mean` for the Brier score. Note:
+  `standardDeviation` is the _population_ std — the code uses
+  `sampleStandardDeviation` (ddof = 1).
+- **ml-matrix** (MIT): matrix inverse (OLS), eigendecomposition for the DFM
+  loadings (replaces a 30-iteration power iteration), and the OLS algebra in
+  `olsWithNeweyWest`.
+- **node:util `parseArgs`** (stdlib): CLI flags in `main.ts`; unknown flags
+  now fail loudly instead of being silently ignored.
+
+What has no suitable library and stays hand-rolled, by design:
+
+- **Recursive probit IRLS** — no maintained JS probit fitter. The one
+  candidate, `@sipemu/anofox-regression` (WASM), would swap in a different
+  fitter with different convergence/clamping semantics.
+- **One-sided Sherman–Morrison Kalman filter** — general KF libraries
+  (`kalman-filter`, `kalmanjs`) don't match the spec's rank-1 update,
+  missing-month handling, and AR(2) state space.
+- **Newey–West HAC standard errors** — no JS library implements them.
+- **3PRF, LOBO AUROC, NSR, policy usefulness** — spec-specific evaluation.
+- **Normal CDF** — the Abramowitz & Stegun 7.1.26 implementation (max error
+  1.5e-7) beats simple-statistics' z-table approximation.
+- **AUROC** — simple-statistics 8 has no ROC/AUC export; the Mann–Whitney
+  tie rule (0.5 per tie) is pinned by tests.

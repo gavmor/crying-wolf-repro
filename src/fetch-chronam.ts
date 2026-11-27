@@ -42,6 +42,24 @@ import fs from "node:fs";
 import path from "node:path";
 import type { RawArticle } from "./types.ts";
 
+const USAGE = `fetch-chronam — fetch Chronicling America pages as RawArticle JSONL.
+
+Usage:
+  bun run src/fetch-chronam.ts [--query "stock market"] [--month 1929-10]
+    [--limit N] [--out data/chronam_1929-10.jsonl] [--concurrency 3]
+    [--resume] [--count-only]
+
+Options:
+  --query TEXT       Search query (default: "stock market")
+  --month YYYY-MM    Month to fetch (default: 1929-10)
+  --limit N          Max pages to fetch (default: 0 = all hits)
+  --out FILE         Output JSONL (default: data/chronam_<month>.jsonl)
+  --concurrency N    Page-fetch workers (default: 3)
+  --resume           Continue from <out>.search.json / skip ids already on disk
+  --count-only       Print the hit count and exit without fetching
+  --help, -h         Show this help and exit.
+`;
+
 const UA =
   "crying-wolf-repro/0.1.0 (research pilot; +https://github.com/gavmor/crying-wolf-repro) Bun";
 
@@ -169,6 +187,10 @@ function parseArgs(argv: string[]) {
 }
 
 async function main() {
+  if (process.argv.includes("--help") || process.argv.includes("-h")) {
+    console.log(USAGE);
+    return;
+  }
   const opts = parseArgs(process.argv.slice(2));
   if (opts.month && !/^\d{4}-\d{2}$/.test(opts.month)) {
     throw new Error(`--month must be YYYY-MM, got ${opts.month}`);

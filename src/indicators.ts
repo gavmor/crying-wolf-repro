@@ -1,3 +1,4 @@
+import { mean, sampleStandardDeviation } from "simple-statistics";
 import type { MonthlyIndicators, MonthlyRawStats, ScoredArticle } from "./types.ts";
 
 export function reduceMonthArticles(
@@ -89,20 +90,6 @@ export function reduceMonthArticles(
   };
 }
 
-function meanAndStd(vals: readonly number[]): { mean: number; std: number } {
-  const n = vals.length;
-  let sum = 0;
-  for (let i = 0; i < n; i++) sum += vals[i];
-  const mean = sum / n;
-  let sq = 0;
-  for (let i = 0; i < n; i++) {
-    const d = vals[i] - mean;
-    sq += d * d;
-  }
-  // Sample std (ddof = 1)
-  return { mean, std: Math.sqrt(sq / Math.max(n - 1, 1)) };
-}
-
 /**
  * Chronological stateful `.reduce()` across months:
  * 1. Computes trailing 240-month prior means for shrinkage averages.
@@ -162,8 +149,12 @@ export function buildStandardizedMonthlySeries(
         }
         if (hist.length >= minHistory) {
           const slice = hist.slice(-windowMonths);
-          const { mean, std } = meanAndStd(slice);
-          zScores[key] = std > 1e-12 ? (val - mean) / std : 0;
+          // Sample std (ddof = 1): simple-statistics' standardDeviation is
+          // the population one — sampleStandardDeviation is the match.
+          // slice.length >= minHistory (2) here, so no empty-array edge.
+          const sliceMean = mean(slice);
+          const sliceStd = sampleStandardDeviation(slice);
+          zScores[key] = sliceStd > 1e-12 ? (val - sliceMean) / sliceStd : 0;
         } else {
           zScores[key] = null;
         }
