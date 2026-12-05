@@ -6,6 +6,8 @@ pre-commit:
   commands:
     biome:
       run: bunx biome check --staged
+    oxc:
+      run: bun run lint:oxc && bun run format:check
     typecheck:
       run: bun run typecheck
 
