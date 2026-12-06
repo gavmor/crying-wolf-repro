@@ -121,8 +121,8 @@ structured-output error, re-run with `LLM_STRUCTURED_OUTPUT=json`.
 bun install
 bun run src/main.ts [archive.jsonl] [cache.jsonl] [--corpus economist|chronam] [--concurrency N]
 bun run typecheck
-bun run lint        # biome check
-bun run format      # biome check --write
+bun run lint        # oxlint + oxfmt --check
+bun run format      # oxfmt (writes)
 bun test
 bun run check       # typecheck + lint + test
 ```
@@ -221,8 +221,8 @@ shares, mean bubble/burst probabilities).
 
 ## Tooling
 
-Bun + TypeScript (strict), Biome (format/lint), Lefthook
-(`bunx lefthook install`: pre-commit runs Biome on staged files + typecheck;
+Bun + TypeScript (strict), Oxlint + Oxfmt (lint/format), Lefthook
+(`bunx lefthook install`: pre-commit runs lint + typecheck;
 pre-push runs `bun test`). CI (`.github/workflows/ci.yml`) runs
 `bun install --frozen-lockfile`, typecheck, lint, and tests on push/PR to
 `main`.
