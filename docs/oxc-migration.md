@@ -1,5 +1,20 @@
 # Oxc migration status
 
-This is a staged migration, not a claim of Biome parity. Biome remains the gate for its recommended lint rules, formatting and import organization until those policies have been compared and replaced. Oxlint's default correctness rules and Oxfmt are additional checks on `src` and `tests`; the formatter config was generated from Biome. `unicorn/no-new-array` is disabled because existing intentional length allocations trigger it. Oxfmt package sorting is disabled, and `data` is ignored. Other files remain covered by Biome, not Oxfmt. No equivalence of import organization or lint rule sets is asserted.
+The migration is finished: Oxlint and Oxfmt are the only lint and format gates,
+and Biome is gone (config, dependency, scripts and pre-commit job). This was a
+deliberate cutover, not a parity claim.
 
-Use `bun run lint:oxc` and `bun run format:check` to run the new checks; `bun run lint` runs both after the existing Biome check. `bun run format` still uses Biome. Before removing Biome, inventory and map its effective rules, assess non-source format coverage and import assists, and compare representative diagnostics and formatter output.
+What Biome covered and Oxlint/Oxfmt do not:
+
+- Biome's `recommended` lint preset. Oxlint runs its default `correctness`
+  category with `--deny-warnings`; the other Biome groups (style, complexity,
+  a11y, nursery) are not reproduced rule for rule.
+- The `organizeImports` source assist. Nothing sorts imports now.
+- Format and lint coverage outside `src` and `tests` — JSON, Markdown and the
+  repo-root config files were in Biome's `**` include set and are no longer
+  checked by anything.
+- `unicorn/no-new-array` stays off: existing intentional length allocations
+  trip it.
+
+Commands: `bun run lint` (Oxlint + `oxfmt --check`), `bun run format`
+(Oxfmt write), `bun run check` (typecheck + lint + test).

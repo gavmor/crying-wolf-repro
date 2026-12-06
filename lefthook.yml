@@ -4,10 +4,8 @@
 pre-commit:
   parallel: true
   commands:
-    biome:
-      run: bunx biome check --staged
-    oxc:
-      run: bun run lint:oxc && bun run format:check
+    lint:
+      run: bun run lint
     typecheck:
       run: bun run typecheck
 

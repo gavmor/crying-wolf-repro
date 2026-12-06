@@ -7,7 +7,6 @@
   },
   "description": "Reproduction of the 'crying wolf' bubble-detection study: parallel LLM extraction of Economist articles plus causal deterministic econometrics (ER / 3PRF / DFM recursive indexes, probit, LOBO AUROC, policy usefulness, NSR, return predictability).",
   "devDependencies": {
-    "@biomejs/biome": "^2.3.0",
     "@types/bun": "latest",
     "@types/node": "^22.0.0",
     "lefthook": "latest",
@@ -19,9 +18,8 @@
   "private": true,
   "scripts": {
     "check": "bun run typecheck && bun run lint && bun test",
-    "format": "biome check --write .",
-    "lint": "biome check . && bun run lint:oxc && bun run format:check",
-    "lint:oxc": "oxlint --deny-warnings src tests",
+    "format": "oxfmt src tests",
+    "lint": "oxlint --deny-warnings src tests && bun run format:check",
     "format:check": "oxfmt --check src tests",
     "start": "bun run src/main.ts",
     "test": "bun test",
