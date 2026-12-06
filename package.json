@@ -11,6 +11,8 @@
     "@types/bun": "latest",
     "@types/node": "^22.0.0",
     "lefthook": "latest",
+    "oxfmt": "0.81.0",
+    "oxlint": "1.96.0",
     "typescript": "^5.7.0"
   },
   "name": "crying-wolf-repro",
@@ -18,7 +20,9 @@
   "scripts": {
     "check": "bun run typecheck && bun run lint && bun test",
     "format": "biome check --write .",
-    "lint": "biome check .",
+    "lint": "biome check . && bun run lint:oxc && bun run format:check",
+    "lint:oxc": "oxlint --deny-warnings src tests",
+    "format:check": "oxfmt --check src tests",
     "start": "bun run src/main.ts",
     "test": "bun test",
     "typecheck": "tsc --noEmit"
